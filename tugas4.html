@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automata Theory Solver - Pink Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/viz.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/viz.js/2.1.2/full.render.js"></script>
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(244, 114, 182, 0.2);
+        }
+        #graph-container {
+            min-height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #fff1f2;
+            border-radius: 12px;
+            overflow: auto;
+            border: 2px solid #fecdd3;
+        }
+        svg { max-width: 100%; height: auto; }
+        
+        /* Custom scrollbar for pink theme */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #fff1f2; }
+        ::-webkit-scrollbar-thumb { background: #fda4af; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #fb7185; }
+    </style>
+</head>
+<body class="bg-rose-50 min-h-screen font-sans text-slate-900">
+
+    <nav class="bg-pink-600 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <span>🌸</span> Automata Solver Pink
+            </h1>
+            <p class="text-sm opacity-90 italic font-medium">Simulasi Konversi NFA ke DFA</p>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-4 lg:p-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Panel Input -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass-card p-6 rounded-2xl shadow-md border-t-4 border-pink-400">
+                    <h2 class="text-lg font-semibold mb-4 border-b border-pink-100 pb-2 text-pink-700">Konfigurasi NFA</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-pink-900">Himpunan State (Q)</label>
+                            <input id="states-input" type="text" placeholder="p, q, r, s" class="w-full mt-1 p-2 border border-pink-200 rounded-md focus:ring-2 focus:ring-pink-500 outline-none" value="p,q,r,s">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-pink-900">Alfabet (Σ)</label>
+                            <input id="alphabet-input" type="text" placeholder="0, 1" class="w-full mt-1 p-2 border border-pink-200 rounded-md focus:ring-2 focus:ring-pink-500 outline-none" value="0,1">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-pink-900">State Awal (S)</label>
+                                <input id="start-input" type="text" placeholder="p" class="w-full mt-1 p-2 border border-pink-200 rounded-md focus:ring-2 focus:ring-pink-500 outline-none" value="p">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-pink-900">State Akhir (F)</label>
+                                <input id="final-input" type="text" placeholder="s" class="w-full mt-1 p-2 border border-pink-200 rounded-md focus:ring-2 focus:ring-pink-500 outline-none" value="s">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-pink-900 mb-2 font-bold">Fungsi Transisi (δ)</label>
+                            <div id="transition-inputs" class="space-y-2 max-h-64 overflow-y-auto p-2 bg-pink-50/50 rounded-lg border border-pink-100">
+                                <!-- Generated via JS -->
+                            </div>
+                        </div>
+
+                        <button onclick="solveAutomata()" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 rounded-xl transition-all shadow-lg active:scale-95 shadow-pink-200">
+                            Proses & Visualisasikan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Template Section -->
+                <div class="glass-card p-4 rounded-2xl border-dashed border-2 border-pink-300">
+                    <h3 class="text-sm font-bold text-pink-700 uppercase tracking-wider mb-2">Template Cepat</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="loadTemplate(1)" class="text-xs bg-white border border-pink-200 px-3 py-1 rounded-full hover:bg-pink-100 text-pink-700 transition-colors">Soal #1</button>
+                        <button onclick="loadTemplate(2)" class="text-xs bg-white border border-pink-200 px-3 py-1 rounded-full hover:bg-pink-100 text-pink-700 transition-colors">Soal #2</button>
+                        <button onclick="loadTemplate(3)" class="text-xs bg-pink-100 border border-pink-300 px-3 py-1 rounded-full hover:bg-pink-200 text-pink-800 font-bold transition-colors">Soal #3</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Output -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Visualisasi -->
+                <div class="glass-card p-6 rounded-2xl shadow-md border-t-4 border-pink-400">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-semibold text-pink-700">Visualisasi Diagram</h2>
+                        <span id="output-type" class="text-xs font-bold bg-pink-100 text-pink-700 px-3 py-1 rounded-full ring-1 ring-pink-200">HASIL DFA</span>
+                    </div>
+                    <div id="graph-container">
+                        <p class="text-pink-400 italic">Klik "Proses" untuk melihat diagram bunga automata...</p>
+                    </div>
+                </div>
+
+                <!-- Hasil Analisis -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="glass-card p-6 rounded-2xl shadow-md">
+                        <h2 class="text-lg font-semibold mb-4 border-b border-pink-100 pb-2 text-pink-700">Bentuk Formal (5-Tuple)</h2>
+                        <div id="formal-output" class="text-sm font-mono space-y-2 bg-white/50 p-3 rounded-lg">
+                            <p class="text-pink-300 italic">Menunggu input...</p>
+                        </div>
+                    </div>
+                    <div class="glass-card p-6 rounded-2xl shadow-md">
+                        <h2 class="text-lg font-semibold mb-4 border-b border-pink-100 pb-2 text-pink-700">Tabel Transisi DFA</h2>
+                        <div class="overflow-x-auto rounded-lg">
+                            <table class="w-full text-sm text-left border-collapse">
+                                <thead id="table-head"></thead>
+                                <tbody id="table-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const viz = new Viz();
+        
+        window.onload = () => {
+            updateTransitionInputs();
+            document.getElementById('states-input').addEventListener('change', updateTransitionInputs);
+            document.getElementById('alphabet-input').addEventListener('change', updateTransitionInputs);
+        };
+
+        function updateTransitionInputs() {
+            const states = document.getElementById('states-input').value.split(',').map(s => s.trim()).filter(s => s);
+            const alphabet = document.getElementById('alphabet-input').value.split(',').map(a => a.trim()).filter(a => a);
+            const container = document.getElementById('transition-inputs');
+            
+            let html = '';
+            states.forEach(state => {
+                alphabet.forEach(symbol => {
+                    const id = `trans-${state}-${symbol}`;
+                    html += `
+                        <div class="flex items-center gap-2 bg-white p-2 rounded border border-pink-100 shadow-sm transition-focus-within">
+                            <span class="text-xs font-bold w-12 text-pink-600">δ(${state}, ${symbol})</span>
+                            <input type="text" id="${id}" placeholder="e.g. p,q" class="text-xs flex-1 border-b border-pink-50 focus:border-pink-400 outline-none">
+                        </div>
+                    `;
+                });
+            });
+            container.innerHTML = html || '<p class="text-xs text-center p-4 text-pink-300">Masukkan State & Alfabet dahulu</p>';
+        }
+
+        function solveAutomata() {
+            const states = document.getElementById('states-input').value.split(',').map(s => s.trim());
+            const alphabet = document.getElementById('alphabet-input').value.split(',').map(a => a.trim());
+            const startState = document.getElementById('start-input').value.trim();
+            const finalStates = document.getElementById('final-input').value.split(',').map(s => s.trim());
+
+            const nfaTrans = {};
+            states.forEach(s => {
+                nfaTrans[s] = {};
+                alphabet.forEach(a => {
+                    const el = document.getElementById(`trans-${s}-${a}`);
+                    const val = el ? el.value : "";
+                    nfaTrans[s][a] = val ? val.split(',').map(x => x.trim()) : [];
+                });
+            });
+
+            const dfaStates = [];
+            const dfaTrans = {};
+            const queue = [ [startState].sort().join(',') ];
+            dfaStates.push(queue[0]);
+
+            let i = 0;
+            while(i < queue.length) {
+                const currentDfaState = queue[i];
+                const components = currentDfaState === "" ? [] : currentDfaState.split(',');
+                dfaTrans[currentDfaState] = {};
+
+                alphabet.forEach(symbol => {
+                    let resultSet = new Set();
+                    components.forEach(c => {
+                        if (nfaTrans[c] && nfaTrans[c][symbol]) {
+                            nfaTrans[c][symbol].forEach(target => resultSet.add(target));
+                        }
+                    });
+
+                    const nextDfaState = Array.from(resultSet).sort().join(',');
+                    dfaTrans[currentDfaState][symbol] = nextDfaState;
+
+                    if (!dfaStates.includes(nextDfaState)) {
+                        dfaStates.push(nextDfaState);
+                        queue.push(nextDfaState);
+                    }
+                });
+                i++;
+            }
+
+            renderResults(dfaStates, alphabet, dfaTrans, startState, finalStates);
+        }
+
+        function renderResults(dfaStates, alphabet, dfaTrans, startState, finalStates) {
+            const dfaFinals = dfaStates.filter(ds => {
+                const parts = ds.split(',');
+                return parts.some(p => finalStates.includes(p));
+            });
+
+            const formalHtml = `
+                <p><span class="text-pink-600 font-bold">Q:</span> {${dfaStates.map(s => `[${s || '∅'}]`).join(', ')}}</p>
+                <p><span class="text-pink-600 font-bold">Σ:</span> {${alphabet.join(', ')}}</p>
+                <p><span class="text-pink-600 font-bold">S:</span> [${startState}]</p>
+                <p><span class="text-pink-600 font-bold">F:</span> {${dfaFinals.map(s => `[${s}]`).join(', ')}}</p>
+            `;
+            document.getElementById('formal-output').innerHTML = formalHtml;
+
+            let headHtml = `<tr class="bg-pink-100"> <th class="p-2 border border-pink-200">State</th>`;
+            alphabet.forEach(a => headHtml += `<th class="p-2 border border-pink-200">${a}</th>`);
+            headHtml += `</tr>`;
+            document.getElementById('table-head').innerHTML = headHtml;
+
+            let bodyHtml = '';
+            dfaStates.forEach(s => {
+                const isFinal = dfaFinals.includes(s);
+                const isStart = s === startState;
+                bodyHtml += `<tr class="${isFinal ? 'bg-pink-50 font-bold' : 'bg-white'}">
+                    <td class="p-2 border border-pink-100">${isStart ? '→' : ''} ${isFinal ? '★' : ''} [${s || '∅'}]</td>`;
+                alphabet.forEach(a => {
+                    bodyHtml += `<td class="p-2 border border-pink-100 text-pink-400 font-mono">[${dfaTrans[s][a] || '∅'}]</td>`;
+                });
+                bodyHtml += `</tr>`;
+            });
+            document.getElementById('table-body').innerHTML = bodyHtml;
+
+            // Dot design with pink nodes
+            let dot = `digraph G {
+                rankdir=LR;
+                bgcolor="transparent";
+                node [shape=circle, fontname="Arial", fontsize=10, style=filled, fillcolor="#ffffff", color="#db2777", fontcolor="#db2777"];
+                edge [color="#f472b6", fontname="Arial", fontsize=9, fontcolor="#be185d"];
+                empty [label="", shape=none, width=0];
+                empty -> "${startState}";
+            `;
+
+            dfaStates.forEach(s => {
+                const label = s === "" ? "∅" : s;
+                const isFinal = dfaFinals.includes(s);
+                dot += `"${s}" [label="${label}" ${isFinal ? ', shape=doublecircle, fillcolor="#fce7f3"' : ''}];\n`;
+                
+                alphabet.forEach(a => {
+                    const target = dfaTrans[s][a];
+                    dot += `"${s}" -> "${target}" [label="${a}"];\n`;
+                });
+            });
+            dot += `}`;
+
+            viz.renderSVGElement(dot)
+                .then(element => {
+                    const container = document.getElementById('graph-container');
+                    container.innerHTML = '';
+                    container.appendChild(element);
+                });
+        }
+
+        function loadTemplate(n) {
+            const inputs = {
+                1: { q: "q0,q1", a: "a,b", s: "q0", f: "q1", t: {"q0-a": "q0,q1", "q0-b": "q1", "q1-a": "", "q1-b": ""} },
+                2: { q: "q0,q1,q2", a: "p,r", s: "q0", f: "q1", t: {"q0-p": "q1,q2", "q0-r": "", "q1-p": "", "q1-r": "q2", "q2-p": "q1", "q2-r": "q1"} },
+                3: { q: "p,q,r,s", a: "0,1", s: "p", f: "s", t: {"p-0": "p,q", "p-1": "p", "q-0": "r", "q-1": "r", "r-0": "s", "r-1": "", "s-0": "s", "s-1": "s"} }
+            };
+            
+            const data = inputs[n];
+            document.getElementById('states-input').value = data.q;
+            document.getElementById('alphabet-input').value = data.a;
+            document.getElementById('start-input').value = data.s;
+            document.getElementById('final-input').value = data.f;
+            
+            updateTransitionInputs();
+            
+            setTimeout(() => {
+                Object.keys(data.t).forEach(key => {
+                    const el = document.getElementById(`trans-${key}`);
+                    if(el) el.value = data.t[key];
+                });
+                solveAutomata();
+            }, 100);
+        }
+    </script>
+</body>
+</html>

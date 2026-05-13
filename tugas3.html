@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DFA Diagram Generator - Pink</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- D3.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .node-label { pointer-events: none; }
+        svg { background-color: transparent; }
+    </style>
+</head>
+<body class="bg-pink-50 min-h-screen p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Panel Input -->
+        <div class="bg-white p-6 rounded-2xl shadow-md border border-pink-100">
+            <h2 class="text-xl font-bold text-pink-800 mb-6 flex items-center gap-2">
+                <span class="p-2 bg-pink-100 rounded-lg text-pink-600">⚙️</span>
+                Input DFA
+            </h2>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-pink-700 mb-1">States (Q)</label>
+                    <input id="states" type="text" value="q0, q1, q2" class="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-pink-700 mb-1">Alphabet (Σ)</label>
+                    <input id="alphabet" type="text" value="a, b" class="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-pink-700 mb-1">Start (S)</label>
+                        <input id="startState" type="text" value="q0" class="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-pink-700 mb-1">Final (F)</label>
+                        <input id="finalStates" type="text" value="q0" class="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-pink-700 mb-1">Transitions (asal, simbol, tujuan)</label>
+                    <textarea id="transitions" rows="6" class="w-full px-3 py-2 border border-pink-200 rounded-lg focus:ring-2 focus:ring-pink-400 outline-none font-mono text-sm">q0, a, q1
+q0, b, q2
+q1, a, q2
+q1, b, q0
+q2, a, q2
+q2, b, q2</textarea>
+                </div>
+
+                <button id="updateBtn" class="w-full py-3 bg-pink-500 text-white rounded-xl font-semibold hover:bg-pink-600 transition shadow-lg shadow-pink-200 flex items-center justify-center gap-2">
+                    🔄 Update Diagram
+                </button>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-pink-50">
+                <p class="text-xs font-bold text-pink-400 uppercase mb-3">Contoh Soal</p>
+                <div class="flex gap-2">
+                    <button onclick="loadSoal(1)" class="text-sm px-3 py-1 bg-pink-100 text-pink-700 hover:bg-pink-200 rounded-md">Soal 1</button>
+                    <button onclick="loadSoal(2)" class="text-sm px-3 py-1 bg-pink-100 text-pink-700 hover:bg-pink-200 rounded-md">Soal 2</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Visualisasi -->
+        <div class="lg:col-span-2 space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-pink-100 relative">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-pink-800 flex items-center gap-2">
+                        <span class="text-rose-500">💗</span> Visualisasi Diagram
+                    </h2>
+                    <div class="flex gap-3 text-xs font-medium">
+                        <div class="flex items-center gap-1 text-pink-500">
+                            <span class="w-3 h-3 rounded-full border border-pink-500"></span> Normal
+                        </div>
+                        <div class="flex items-center gap-1 text-rose-600">
+                            <span class="w-3 h-3 rounded-full border-2 border-rose-600 ring-1 ring-rose-200"></span> Final
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="canvas-container" class="border-2 border-pink-50 rounded-2xl bg-gradient-to-br from-pink-50/50 to-white min-h-[450px] flex items-center justify-center overflow-hidden">
+                    <svg id="dfa-svg"></svg>
+                </div>
+
+                <div class="mt-4 flex items-start gap-2 bg-pink-50 p-4 rounded-xl text-pink-700 text-sm">
+                    <span>💡</span>
+                    <p>Geser lingkaran untuk merapikan posisi state. State awal ditandai dengan panah masuk dari kiri.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const svg = d3.select("#dfa-svg");
+        const container = document.getElementById('canvas-container');
+
+        function draw() {
+            const width = container.clientWidth;
+            const height = 450;
+            svg.attr("width", width).attr("height", height);
+            svg.selectAll("*").remove();
+
+            const statesStr = document.getElementById('states').value;
+            const alphabetStr = document.getElementById('alphabet').value;
+            const startStr = document.getElementById('startState').value.trim();
+            const finalStr = document.getElementById('finalStates').value;
+            const transStr = document.getElementById('transitions').value;
+
+            const stateList = statesStr.split(',').map(s => s.trim()).filter(s => s);
+            const finalSet = new Set(finalStr.split(',').map(s => s.trim()));
+            
+            const grouped = {};
+            transStr.split('\n').filter(l => l.trim()).forEach(line => {
+                const [f, s, t] = line.split(',').map(p => p.trim());
+                if(!f || !s || !t) return;
+                const key = `${f}->${t}`;
+                if(!grouped[key]) grouped[key] = {source: f, target: t, labels: []};
+                grouped[key].labels.push(s);
+            });
+
+            const links = Object.values(grouped).map(g => ({
+                source: g.source,
+                target: g.target,
+                label: g.labels.join(', ')
+            }));
+
+            const nodes = stateList.map(id => ({
+                id,
+                isStart: id === startStr,
+                isFinal: finalSet.has(id)
+            }));
+
+            // Markers
+            svg.append("defs").append("marker")
+                .attr("id", "arrow")
+                .attr("viewBox", "0 -5 10 10")
+                .attr("refX", 25)
+                .attr("markerWidth", 6)
+                .attr("markerHeight", 6)
+                .attr("orient", "auto")
+                .append("path")
+                .attr("fill", "#ec4899")
+                .attr("d", "M0,-5L10,0L0,5");
+
+            const simulation = d3.forceSimulation(nodes)
+                .force("link", d3.forceLink(links).id(d => d.id).distance(180))
+                .force("charge", d3.forceManyBody().strength(-800))
+                .force("center", d3.forceCenter(width / 2, height / 2));
+
+            const link = svg.append("g")
+                .selectAll("path")
+                .data(links)
+                .join("path")
+                .attr("fill", "none")
+                .attr("stroke", "#f9a8d4")
+                .attr("stroke-width", 2)
+                .attr("marker-end", "url(#arrow)");
+
+            const node = svg.append("g")
+                .selectAll("g")
+                .data(nodes)
+                .join("g")
+                .call(d3.drag()
+                    .on("start", (e, d) => {
+                        if (!e.active) simulation.alphaTarget(0.3).restart();
+                        d.fx = d.x; d.fy = d.y;
+                    })
+                    .on("drag", (e, d) => {
+                        d.fx = e.x; d.fy = e.y;
+                    })
+                    .on("end", (e, d) => {
+                        if (!e.active) simulation.alphaTarget(0);
+                        d.fx = null; d.fy = null;
+                    }));
+
+            // Final state ring
+            node.filter(d => d.isFinal)
+                .append("circle")
+                .attr("r", 24)
+                .attr("fill", "none")
+                .attr("stroke", "#e11d48")
+                .attr("stroke-width", 2);
+
+            node.append("circle")
+                .attr("r", 20)
+                .attr("fill", d => d.isStart ? "#fdf2f8" : "#fff")
+                .attr("stroke", d => d.isStart ? "#be123c" : "#ec4899")
+                .attr("stroke-width", 2);
+
+            node.append("text")
+                .attr("dy", "0.31em")
+                .attr("text-anchor", "middle")
+                .attr("font-size", "12px")
+                .attr("font-weight", "bold")
+                .attr("fill", "#831843")
+                .text(d => d.id);
+
+            // Start Indicator
+            node.filter(d => d.isStart)
+                .append("path")
+                .attr("d", "M -45 0 L -25 0")
+                .attr("stroke", "#be123c")
+                .attr("stroke-width", 2)
+                .attr("marker-end", "url(#arrow)");
+
+            const edgeLabels = svg.append("g")
+                .selectAll("text")
+                .data(links)
+                .join("text")
+                .attr("font-size", "11px")
+                .attr("fill", "#9d174d")
+                .attr("font-weight", "600")
+                .attr("text-anchor", "middle")
+                .text(d => d.label);
+
+            simulation.on("tick", () => {
+                link.attr("d", d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const dr = Math.sqrt(dx * dx + dy * dy);
+                    if (d.source.id === d.target.id) {
+                        return `M${d.source.x},${d.source.y} A20,20 0 1,1 ${d.source.x + 1},${d.source.y + 1}`;
+                    }
+                    return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
+                });
+
+                node.attr("transform", d => `translate(${d.x},${d.y})`);
+
+                edgeLabels.attr("transform", d => {
+                    if (d.source.id === d.target.id) return `translate(${d.source.x}, ${d.source.y - 45})`;
+                    const midX = (d.source.x + d.target.x) / 2;
+                    const midY = (d.source.y + d.target.y) / 2;
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const len = Math.sqrt(dx * dx + dy * dy);
+                    const nx = -dy / len * 25;
+                    const ny = dx / len * 25;
+                    return `translate(${midX + nx}, ${midY + ny})`;
+                });
+            });
+        }
+
+        function loadSoal(num) {
+            if(num === 1) {
+                document.getElementById('states').value = "q0, q1, q2";
+                document.getElementById('alphabet').value = "a, b";
+                document.getElementById('startState').value = "q0";
+                document.getElementById('finalStates').value = "q0";
+                document.getElementById('transitions').value = "q0, a, q1\nq0, b, q2\nq1, a, q2\nq1, b, q0\nq2, a, q2\nq2, b, q2";
+            } else {
+                document.getElementById('states').value = "q0, q1, q2, q3";
+                document.getElementById('alphabet').value = "a, b";
+                document.getElementById('startState').value = "q0";
+                document.getElementById('finalStates').value = "q0, q1, q2";
+                document.getElementById('transitions').value = "q0, a, q0\nq0, b, q1\nq1, a, q0\nq1, b, q2\nq2, a, q0\nq2, b, q3\nq3, a, q3\nq3, b, q2";
+            }
+            draw();
+        }
+
+        document.getElementById('updateBtn').addEventListener('click', draw);
+        window.onload = draw;
+        window.onresize = draw;
+    </script>
+</body>
+</html>
